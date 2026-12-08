@@ -40,6 +40,7 @@ Treat LEETCODE_SESSION like a password: never share or commit it.
 import argparse
 import datetime as dt
 import os
+from pathlib import Path
 import sys
 import time
 from xml.sax.saxutils import escape
@@ -221,8 +222,11 @@ def build_pdf(problems, username, out_path):
         "H", parent=cell, fontName="Helvetica-Bold", textColor=colors.white
     )
 
+    out_file = Path(out_path)
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+
     doc = SimpleDocTemplate(
-        out_path, pagesize=A4,
+        str(out_file), pagesize=A4,
         leftMargin=15 * mm, rightMargin=15 * mm,
         topMargin=15 * mm, bottomMargin=18 * mm,
         title="LeetCode Solved Problems",
@@ -339,7 +343,44 @@ def build_pdf(problems, username, out_path):
 # --------------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------------
+def _load_dotenv():
+    """Load KEY=VALUE pairs from .env without overriding existing env vars."""
+    candidates = [Path.cwd() / ".env", Path(__file__).resolve().parent / ".env"]
+    seen = set()
+    for env_path in candidates:
+        resolved = env_path.resolve()
+        if resolved in seen or not resolved.is_file():
+            continue
+        seen.add(resolved)
+        for raw_line in resolved.read_text(encoding="utf-8").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if line.startswith("export "):
+                line = line[len("export "):].lstrip()
+            if "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            key = key.strip()
+            val = val.strip()
+            if len(val) >= 2 and val[0] == val[-1] and val[0] in ('"', "'"):
+                val = val[1:-1]
+            if key:
+                os.environ.setdefault(key, val)
+
+
+def _question_num_key(problem):
+    """Sort numeric question IDs numerically, with non-numeric IDs after."""
+    raw = str(problem.get("frontendQuestionId") or "").strip()
+    try:
+        return (0, int(raw), raw)
+    except ValueError:
+        return (1, 0, raw.lower())
+
+
 def main():
+    _load_dotenv()
+
     ap = argparse.ArgumentParser(
         description="Download your solved LeetCode problems as a PDF."
     )
@@ -374,9 +415,9 @@ def main():
         problems = [p for p in problems if p["difficulty"] == args.difficulty]
 
     key = {
-        "number": lambda p: int(p["frontendQuestionId"]),
+        "number": _question_num_key,
         "difficulty": lambda p: (DIFF_ORDER.get(p["difficulty"], 9),
-                                 int(p["frontendQuestionId"])),
+                                 _question_num_key(p)),
         "title": lambda p: p["title"].lower(),
     }[args.sort]
     problems.sort(key=key)

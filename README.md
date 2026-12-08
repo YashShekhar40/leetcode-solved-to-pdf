@@ -20,7 +20,7 @@ A lightweight Python CLI tool that fetches every problem you have solved (`Accep
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/leetcode-solved-to-pdf.git
+git clone https://github.com/YashShekhar40/leetcode-solved-to-pdf.git
 cd leetcode-solved-to-pdf
 ```
 
@@ -56,6 +56,16 @@ Because your solved (`AC`) problem status is private to your account, the script
    - `csrftoken`
 
 ### Step 2: Set environment variables and run
+
+You can copy `.env.example` to `.env` and fill in your values (loaded automatically), or export them in your shell:
+
+**`.env` file:**
+
+```bash
+cp .env.example .env
+# Edit .env with your LEETCODE_SESSION and LEETCODE_CSRF, then run:
+python leetcode_solved_to_pdf.py
+```
 
 **macOS / Linux:**
 
